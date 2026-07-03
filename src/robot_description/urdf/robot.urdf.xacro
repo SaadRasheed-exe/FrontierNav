@@ -7,6 +7,7 @@
   <xacro:include filename="wheels.xacro"/>
   <xacro:include filename="casters.xacro"/>
   <xacro:include filename="camera.xacro"/>
+  <xacro:include filename="lidar.xacro"/>
   <xacro:include filename="gazebo.xacro"/>
   <xacro:include filename="ros2_control.xacro"/>
 

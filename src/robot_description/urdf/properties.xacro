@@ -29,6 +29,13 @@
       value="${chassis_height / 2 + 0.03}"/>
 
   <!-- ===================== -->
+  <!-- Lidar -->
+  <!-- ===================== -->
+  <xacro:property name="lidar_length" value="${0.05}"/>
+  <xacro:property name="lidar_radius" value="${0.04}"/>
+
+
+  <!-- ===================== -->
   <!-- Robot Geometry -->
   <!-- ===================== -->
   <xacro:property
