@@ -71,18 +71,6 @@ def generate_launch_description():
         output="screen"
     )
 
-    lidar_tf = Node(
-        package="tf2_ros",
-        executable="static_transform_publisher",
-        arguments=[
-            "0", "0", "0",
-            "0", "0", "0",
-            "base_link",
-            "simple_two_wheel_bot/base_link/lidar_sensor"
-        ],
-        output="screen"
-    )
-
     joint_state_broadcaster_spawner = Node(
         package="controller_manager",
         executable="spawner",
@@ -129,7 +117,6 @@ def generate_launch_description():
         spawn_robot,
         image_bridge,
         lidar_bridge,
-        lidar_tf,
         delayed_joint_state_broadcaster_spawner,
         delayed_diff_drive_spawner,
     ])
