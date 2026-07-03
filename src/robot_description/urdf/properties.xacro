@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===================== -->
+  <!-- Chassis Dimensions -->
+  <!-- ===================== -->
+  <xacro:property name="chassis_length" value="0.4"/>
+  <xacro:property name="chassis_width"  value="0.3"/>
+  <xacro:property name="chassis_height" value="0.15"/>
+
+  <!-- ===================== -->
+  <!-- Drive Wheels -->
+  <!-- ===================== -->
+  <xacro:property name="wheel_radius"      value="0.09"/>
+  <xacro:property name="wheel_width"       value="0.04"/>
+  <xacro:property name="wheel_separation"  value="0.28"/>
+
+  <!-- ===================== -->
+  <!-- Caster Wheels -->
+  <!-- ===================== -->
+  <xacro:property name="caster_radius" value="0.035"/>
+
+  <!-- ===================== -->
+  <!-- Camera -->
+  <!-- ===================== -->
+  <xacro:property
+      name="camera_height"
+      value="${chassis_height / 2 + 0.03}"/>
+
+  <!-- ===================== -->
+  <!-- Robot Geometry -->
+  <!-- ===================== -->
+  <xacro:property
+      name="ground_clearing"
+      value="0.03"/>
+
+</robot>
