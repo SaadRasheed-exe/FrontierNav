@@ -28,7 +28,7 @@ class TargetFollower(Node):
         if msg.z == 0:
 
             twist.twist.linear.x = 0.0
-            twist.twist.angular.z = 0.0
+            twist.twist.angular.z = 1.0
 
         else:
 
