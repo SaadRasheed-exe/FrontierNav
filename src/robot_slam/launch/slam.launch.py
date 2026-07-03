@@ -1,5 +1,4 @@
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, TimerAction
 from launch_ros.actions import Node
 
 def generate_launch_description():
@@ -15,32 +14,23 @@ def generate_launch_description():
             'base_frame': 'base_link',
             'map_frame': 'map',
             'scan_topic': '/scan',
-            'mode': 'mapping'
+        }],
+        # IMPORTANT: lifecycle node, but no manual transitions
+    )
+
+    lifecycle_manager = Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_slam',
+        output='screen',
+        parameters=[{
+            'use_sim_time': True,
+            'autostart': True,
+            'node_names': ['slam_toolbox']
         }]
-    )
-
-    configure_slam = TimerAction(
-        period=2.0,
-        actions=[
-            ExecuteProcess(
-                cmd=['ros2', 'lifecycle', 'set', '/slam_toolbox', 'configure'],
-                output='screen'
-            )
-        ]
-    )
-
-    activate_slam = TimerAction(
-        period=4.0,
-        actions=[
-            ExecuteProcess(
-                cmd=['ros2', 'lifecycle', 'set', '/slam_toolbox', 'activate'],
-                output='screen'
-            )
-        ]
     )
 
     return LaunchDescription([
         slam_toolbox,
-        configure_slam,
-        activate_slam
+        lifecycle_manager
     ])
