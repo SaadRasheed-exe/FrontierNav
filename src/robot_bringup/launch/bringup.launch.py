@@ -70,18 +70,11 @@ def generate_launch_description():
         )
     )
 
-    rviz_after_slam = RegisterEventHandler(
-        OnProcessStart(
-            target_action=slam,
-            on_start=[rviz]
-        )
-    )
-
     return LaunchDescription([
         gazebo,
         spawn_robot,
         perception,
         controller,
         slam,
-        rviz_after_slam 
+        rviz,
     ])
