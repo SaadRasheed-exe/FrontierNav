@@ -34,5 +34,6 @@ diff_drive_controller:
     odom_frame_id: odom
 
     enable_odom_tf: true
+    publish_odom_tf: true
 
     use_sim_time: true
