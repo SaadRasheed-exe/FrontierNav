@@ -16,6 +16,8 @@ def generate_launch_description():
         value_type=str
     )
 
+    rviz_config = os.path.join(pkg_path, 'rviz', 'conf.rviz')
+
     return LaunchDescription([
 
         Node(
@@ -33,6 +35,8 @@ def generate_launch_description():
         Node(
             package='rviz2',
             executable='rviz2',
-            output='screen'
+            name='rviz2',
+            output='screen',
+            arguments=['-d', rviz_config]
         )
     ])
