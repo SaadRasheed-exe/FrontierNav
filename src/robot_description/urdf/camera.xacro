@@ -30,8 +30,8 @@
     <parent link="base_link"/>
     <child link="camera_link"/>
 
-    <!-- Mounted on top center of chassis -->
-    <origin xyz="0 0 ${camera_height}" rpy="0 0 0"/>
+    <!-- Mounted in front of the chassis -->
+    <origin xyz="${chassis_length/2} 0 0" rpy="0 0 0"/>
   </joint>
 
 </robot>
