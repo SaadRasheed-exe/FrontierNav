@@ -49,9 +49,20 @@ def generate_launch_description():
         )
     )
 
+    rviz = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                get_package_share_directory("robot_description"),
+                "launch",
+                "display.launch.py"
+            )
+        )
+    )
+
     return LaunchDescription([
         gazebo,
         spawn_robot,
         perception,
-        controller
+        controller,
+        rviz
     ])

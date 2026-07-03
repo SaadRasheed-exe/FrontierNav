@@ -71,4 +71,45 @@
 
   </gazebo>
 
+  <!-- ===================== -->
+  <!-- Lidar Sensor -->
+  <!-- ===================== -->
+  
+  <gazebo reference="lidar_link">
+
+  <sensor name="lidar_sensor" type="gpu_lidar">
+    <always_on>true</always_on>
+    <visualize>true</visualize>
+    <update_rate>10</update_rate>
+
+    <topic>scan</topic>
+
+    <lidar>
+      <!-- 360 degree scan -->
+      <scan>
+        <horizontal>
+          <samples>720</samples>
+          <resolution>1</resolution>
+          <min_angle>-3.14159</min_angle>
+          <max_angle>3.14159</max_angle>
+        </horizontal>
+      </scan>
+
+      <!-- Range settings -->
+      <range>
+        <min>0.12</min>
+        <max>8.0</max>
+        <resolution>0.01</resolution>
+      </range>
+
+    </lidar>
+
+    <frame_id>lidar_link</frame_id>
+
+  </sensor>
+
+</gazebo>
+
+
+
 </robot>
