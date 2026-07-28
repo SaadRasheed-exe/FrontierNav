@@ -29,26 +29,6 @@ def generate_launch_description():
         )
     )
 
-    perception = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory("robot_perception"),
-                "launch",
-                "perception.launch.py"
-            )
-        )
-    )
-
-    controller = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory("robot_control"),
-                "launch",
-                "control.launch.py"
-            )
-        )
-    )
-
     slam = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
@@ -72,8 +52,6 @@ def generate_launch_description():
     return LaunchDescription([
         gazebo,
         spawn_robot,
-        perception,
-        controller,
         slam,
         rviz,
     ])
