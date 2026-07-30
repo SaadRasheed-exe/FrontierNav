@@ -11,7 +11,7 @@
         <collision name="collision">
             <geometry>
                 <box>
-                    <size>8 0.2 1</size>
+                    <size>3 0.2 1</size>
                 </box>
             </geometry>
         </collision>
@@ -20,7 +20,7 @@
 
             <geometry>
                 <box>
-                    <size>8 0.2 1</size>
+                    <size>3 0.2 1</size>
                 </box>
             </geometry>
 

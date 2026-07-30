@@ -9,8 +9,8 @@ from ament_index_python.packages import get_package_share_directory
 
 def generate_launch_description():
 
-    pkg_sim = get_package_share_directory("robot_simulation")
-    models_path = os.path.join(pkg_sim, "models")
+    pkg_world = get_package_share_directory("robot_world")
+    models_path = os.path.join(pkg_world, "models")
 
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -22,9 +22,9 @@ def generate_launch_description():
         ),
         launch_arguments={
             "gz_args": "-r " + os.path.join(
-                pkg_sim,
+                pkg_world,
                 "worlds",
-                "simple_world.sdf"
+                "empty_world.sdf"
             )
         }.items()
     )
