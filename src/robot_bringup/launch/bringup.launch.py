@@ -19,26 +19,6 @@ def generate_launch_description():
         )
     )
 
-    spawn_robot = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory("robot_simulation"),
-                "launch",
-                "spawn_robot.launch.py"
-            )
-        )
-    )
-
-    slam = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory("robot_slam"),
-                "launch",
-                "slam.launch.py"
-            )
-        )
-    )
-
     rviz = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
@@ -51,7 +31,5 @@ def generate_launch_description():
 
     return LaunchDescription([
         gazebo,
-        spawn_robot,
-        slam,
         rviz,
     ])
