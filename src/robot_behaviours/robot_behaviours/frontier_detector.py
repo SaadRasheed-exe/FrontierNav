@@ -14,9 +14,6 @@ class FrontierDetector(Node):
     def __init__(self):
         super().__init__('frontier_detector')
 
-        # --------------------------------------------------------------
-        # Parameters
-        # --------------------------------------------------------------
 
         self.declare_parameter('min_frontier_size', 5)
 
@@ -29,9 +26,6 @@ class FrontierDetector(Node):
         # Latest map
         self.map_msg = None
 
-        # --------------------------------------------------------------
-        # Subscribers
-        # --------------------------------------------------------------
 
         self.map_sub = self.create_subscription(
             OccupancyGrid,
@@ -40,9 +34,6 @@ class FrontierDetector(Node):
             10
         )
 
-        # --------------------------------------------------------------
-        # Publishers
-        # --------------------------------------------------------------
 
         # Frontier cells
         self.frontier_pub = self.create_publisher(
@@ -60,7 +51,7 @@ class FrontierDetector(Node):
 
         # Valid free cells nearest to frontier centroids
         #
-        # This is the topic that exploration_node uses.
+        # This is the topic that frontier_planner uses.
         self.centroid_pose_pub = self.create_publisher(
             PoseArray,
             '/frontier_centroids_pose',
@@ -78,9 +69,6 @@ class FrontierDetector(Node):
             'Frontier detector started.'
         )
 
-    # ------------------------------------------------------------------
-    # Map callback
-    # ------------------------------------------------------------------
 
     def map_callback(self, msg):
 
@@ -199,9 +187,6 @@ class FrontierDetector(Node):
             f'valid goals: {len(valid_goal_cells)}'
         )
 
-    # ------------------------------------------------------------------
-    # Frontier detection
-    # ------------------------------------------------------------------
 
     def detect_frontiers(self, msg):
         """
@@ -255,9 +240,6 @@ class FrontierDetector(Node):
 
         return frontier_cells
 
-    # ------------------------------------------------------------------
-    # Neighbor handling
-    # ------------------------------------------------------------------
 
     def get_neighbors(self, x, y):
         """
@@ -276,9 +258,6 @@ class FrontierDetector(Node):
             (x + 1, y + 1),
         ]
 
-    # ------------------------------------------------------------------
-    # Frontier clustering
-    # ------------------------------------------------------------------
 
     def cluster_frontiers(self, frontier_cells):
         """
@@ -342,9 +321,6 @@ class FrontierDetector(Node):
 
         return clusters
 
-    # ------------------------------------------------------------------
-    # Calculate geometric centroid
-    # ------------------------------------------------------------------
 
     def calculate_centroid(self, cluster, msg):
         """
@@ -387,9 +363,6 @@ class FrontierDetector(Node):
 
         return world_x, world_y
 
-    # ------------------------------------------------------------------
-    # Find nearest valid free cell
-    # ------------------------------------------------------------------
 
     def find_nearest_free_cell(
         self,
@@ -455,9 +428,6 @@ class FrontierDetector(Node):
 
         return closest_cell
 
-    # ------------------------------------------------------------------
-    # Grid → World conversion
-    # ------------------------------------------------------------------
 
     def grid_to_world(
         self,
@@ -491,9 +461,6 @@ class FrontierDetector(Node):
 
         return world_x, world_y
 
-    # ------------------------------------------------------------------
-    # Publish frontier cells
-    # ------------------------------------------------------------------
 
     def publish_frontier_cells(
         self,
@@ -557,9 +524,6 @@ class FrontierDetector(Node):
             marker
         )
 
-    # ------------------------------------------------------------------
-    # Publish geometric centroids
-    # ------------------------------------------------------------------
 
     def publish_centroids(
         self,
@@ -619,9 +583,6 @@ class FrontierDetector(Node):
             marker_array
         )
 
-    # ------------------------------------------------------------------
-    # Publish valid goal cells as PoseArray
-    # ------------------------------------------------------------------
 
     def publish_centroid_poses(
         self,
@@ -633,7 +594,7 @@ class FrontierDetector(Node):
 
         NOTE:
         The topic name is retained as /frontier_centroids_pose
-        so exploration_node does not need to change.
+        so frontier_planner does not need to change.
         """
 
         pose_array = PoseArray()
@@ -666,9 +627,6 @@ class FrontierDetector(Node):
             pose_array
         )
 
-    # ------------------------------------------------------------------
-    # Publish valid navigation goals for RViz
-    # ------------------------------------------------------------------
 
     def publish_goal_markers(
         self,

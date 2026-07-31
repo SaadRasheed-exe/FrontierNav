@@ -14,10 +14,10 @@ from tf2_ros import TransformException
 from .path_planner import AStarPlanner
 
 
-class ExplorationNode(Node):
+class FrontierPlanner(Node):
 
     def __init__(self):
-        super().__init__('exploration_node')
+        super().__init__('frontier_planner')
 
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('robot_frame', 'base_link')
@@ -80,7 +80,7 @@ class ExplorationNode(Node):
 
         self.timer = self.create_timer(
             1.0,
-            self.exploration_loop
+            self.planning_loop
         )
 
         self.get_logger().info(
@@ -211,23 +211,23 @@ class ExplorationNode(Node):
         return world_x, world_y
 
 
-    def exploration_loop(self):
+    def planning_loop(self):
 
         # No frontier information yet
         if not self.frontier_centroids:
-
             self.get_logger().info(
                 'No frontiers detected.',
                 throttle_duration_sec=5.0
             )
-
             return
 
-        # Get robot position
         robot_position = self.get_robot_position()
 
         if robot_position is None:
-            print('Could not get robot position.')
+            self.get_logger().warn(
+                'Could not get robot position.',
+                throttle_duration_sec=1.0
+            )
             return
 
         # Select closest frontier
@@ -358,9 +358,9 @@ class ExplorationNode(Node):
 
         marker.pose.orientation.w = 1.0
 
-        marker.scale.x = 0.3
-        marker.scale.y = 0.3
-        marker.scale.z = 0.3
+        marker.scale.x = 0.1
+        marker.scale.y = 0.1
+        marker.scale.z = 0.1
 
         marker.color.r = 0.0
         marker.color.g = 1.0
@@ -407,7 +407,7 @@ def main(args=None):
 
     rclpy.init(args=args)
 
-    node = ExplorationNode()
+    node = FrontierPlanner()
 
     try:
         rclpy.spin(node)

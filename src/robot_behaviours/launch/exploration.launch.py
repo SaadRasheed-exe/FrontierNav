@@ -11,12 +11,12 @@ def generate_launch_description():
         executable='frontier_detector'
     )
 
-    exploration_node = Node(
+    frontier_planner = Node(
         package='robot_behaviours',
-        executable='exploration_node'
+        executable='frontier_planner'
     )
 
     return LaunchDescription([
         frontier_detector,
-        exploration_node
+        frontier_planner
     ])
