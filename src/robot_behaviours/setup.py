@@ -26,10 +26,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'obstacle_avoidance = robot_behaviours.obstacle_avoidance:main',
-            'wall_following = robot_behaviours.wall_following:main',
             'frontier_detector = robot_behaviours.frontier_detector:main',
-            'frontier_planner = robot_behaviours.frontier_planner:main',
+            'path_follower = robot_behaviours.path_follower:main',
         ],
     },
 )
