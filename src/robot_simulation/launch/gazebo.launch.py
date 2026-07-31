@@ -24,7 +24,7 @@ def generate_launch_description():
             "gz_args": "-r " + os.path.join(
                 pkg_world,
                 "worlds",
-                "empty_world.sdf"
+                "maze_world.sdf"
             )
         }.items()
     )
