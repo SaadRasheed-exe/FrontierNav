@@ -16,12 +16,17 @@ from rclpy.node import Node
 
 from geometry_msgs.msg import Pose, PoseArray, PoseStamped, TwistStamped
 from nav_msgs.msg import OccupancyGrid, Path
+from sensor_msgs.msg import LaserScan
 
 import tf2_ros
 
 from robot_behaviours.utils.coordinate_transforms import (
     CoordinateTransform,
     MapMetadata,
+)
+from robot_behaviours.utils.obstacle_detector import (
+    LidarObstacleDetector,
+    VelocityController,
 )
 from robot_behaviours.utils.path_planner import AStarPlanner
 from robot_behaviours.utils.pure_pursuit import (
@@ -37,14 +42,24 @@ class PathFollowerNode(Node):
     def __init__(self):
         super().__init__('path_follower')
 
+        robot_radius = 0.5
+        map_res = 0.05
+        inflation_radius = int(math.ceil(robot_radius / map_res))
+
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('robot_frame', 'base_link')
         self.declare_parameter('centroid_topic', '/frontier_centroids_pose')
         self.declare_parameter('map_topic', '/map')
+        self.declare_parameter('scan_topic', '/scan')
         self.declare_parameter('cmd_vel_topic', '/diff_drive_controller/cmd_vel')
         self.declare_parameter('path_topic', '/exploration_path')
         self.declare_parameter('control_frequency', 20.0)
         self.declare_parameter('goal_tolerance', 0.15)
+        self.declare_parameter('obstacle_threshold', 50)
+        self.declare_parameter('obstacle_inflation_radius', inflation_radius)
+        self.declare_parameter('obstacle_stop_distance', 0.35)
+        self.declare_parameter('obstacle_slow_distance', 0.75)
+        self.declare_parameter('front_angle', 30.0)
         self.declare_parameter('lookahead_distance', 0.5)
         self.declare_parameter('min_lookahead_distance', 0.3)
         self.declare_parameter('max_linear_velocity', 0.5)
@@ -55,20 +70,42 @@ class PathFollowerNode(Node):
         self.robot_frame = self.get_parameter('robot_frame').value
         self.centroid_topic = self.get_parameter('centroid_topic').value
         self.map_topic = self.get_parameter('map_topic').value
+        self.scan_topic = self.get_parameter('scan_topic').value
         self.cmd_vel_topic = self.get_parameter('cmd_vel_topic').value
         self.path_topic = self.get_parameter('path_topic').value
         self.control_frequency = self.get_parameter('control_frequency').value
         self.goal_tolerance = self.get_parameter('goal_tolerance').value
+        self.obstacle_threshold = self.get_parameter('obstacle_threshold').value
+        self.obstacle_inflation_radius = (
+            self.get_parameter('obstacle_inflation_radius').value
+        )
+        self.obstacle_stop_distance = self.get_parameter('obstacle_stop_distance').value
+        self.obstacle_slow_distance = self.get_parameter('obstacle_slow_distance').value
+        self.front_angle = self.get_parameter('front_angle').value
 
         self.frontier_centroids = []
         self.map_msg = None
+        self.latest_scan = None
         self.current_path = None
         self.current_goal = None
 
-        self.planner = AStarPlanner(obstacle_threshold=50)
+        self.planner = AStarPlanner(
+            obstacle_threshold=self.obstacle_threshold,
+            obstacle_inflation_radius=self.obstacle_inflation_radius,
+        )
         self.controller = PurePursuitController(
             lookahead_distance=self.get_parameter('lookahead_distance').value,
             min_lookahead_distance=self.get_parameter('min_lookahead_distance').value,
+            max_linear_velocity=self.get_parameter('max_linear_velocity').value,
+            min_linear_velocity=self.get_parameter('min_linear_velocity').value,
+            max_angular_velocity=self.get_parameter('max_angular_velocity').value,
+        )
+        self.obstacle_detector = LidarObstacleDetector(
+            front_angle_degrees=self.front_angle,
+            stop_distance=self.obstacle_stop_distance,
+            slow_distance=self.obstacle_slow_distance,
+        )
+        self.velocity_controller = VelocityController(
             max_linear_velocity=self.get_parameter('max_linear_velocity').value,
             min_linear_velocity=self.get_parameter('min_linear_velocity').value,
             max_angular_velocity=self.get_parameter('max_angular_velocity').value,
@@ -89,6 +126,12 @@ class PathFollowerNode(Node):
             OccupancyGrid,
             self.map_topic,
             self.map_callback,
+            10,
+        )
+        self.scan_sub = self.create_subscription(
+            LaserScan,
+            self.scan_topic,
+            self.scan_callback,
             10,
         )
 
@@ -117,6 +160,10 @@ class PathFollowerNode(Node):
     def map_callback(self, msg: OccupancyGrid) -> None:
         """Cache the latest occupancy grid."""
         self.map_msg = msg
+
+    def scan_callback(self, msg: LaserScan) -> None:
+        """Cache the latest LiDAR scan."""
+        self.latest_scan = msg
 
     def get_robot_pose(self):
         """Return the robot pose in the map frame as (x, y, yaw)."""
@@ -267,6 +314,25 @@ class PathFollowerNode(Node):
             target[0],
             target[1],
         )
+
+        if self.latest_scan is not None:
+            obstacle_result = self.obstacle_detector.detect_from_scan_msg(self.latest_scan)
+
+            if obstacle_result.is_obstacle_critical:
+                self.get_logger().warn(
+                    'Obstacle too close. Stopping robot.',
+                    throttle_duration_sec=1.0,
+                )
+                self.stop_robot()
+                return
+
+            if obstacle_result.is_obstacle_slow:
+                linear_velocity = self.velocity_controller.apply_obstacle_slowdown(
+                    linear_velocity,
+                    obstacle_result.minimum_distance,
+                    self.obstacle_stop_distance,
+                    self.obstacle_slow_distance,
+                )
 
         cmd = TwistStamped()
         cmd.header.stamp = self.get_clock().now().to_msg()
