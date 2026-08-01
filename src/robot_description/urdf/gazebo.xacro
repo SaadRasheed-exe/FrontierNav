@@ -89,7 +89,7 @@
         <!-- 360 degree scan -->
         <scan>
           <horizontal>
-            <samples>720</samples>
+            <samples>1440</samples>
             <resolution>1</resolution>
             <min_angle>-3.14159</min_angle>
             <max_angle>3.14159</max_angle>
@@ -99,7 +99,7 @@
         <!-- Range settings -->
         <range>
           <min>0.12</min>
-          <max>8.0</max>
+          <max>25.0</max>
           <resolution>0.01</resolution>
         </range>
 

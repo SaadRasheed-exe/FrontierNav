@@ -5,7 +5,7 @@ Panels:
     Property Tree Widget:
       Expanded:
         - /Status1
-        - /Path1
+        - /MarkerArray1
       Splitter Ratio: 0.5
     Tree Height: 455
   - Class: rviz_common/Selection
@@ -169,13 +169,13 @@ Visualization Manager:
       Enabled: true
       Name: MarkerArray
       Namespaces:
-        frontier_centroids: true
+        frontier_goals: true
       Topic:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /frontier_centroids
+        Value: /frontier_goals
       Value: true
     - Class: rviz_default_plugins/Marker
       Enabled: true
@@ -189,19 +189,6 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /frontier_cells
-      Value: true
-    - Class: rviz_default_plugins/Marker
-      Enabled: true
-      Name: Marker
-      Namespaces:
-        selected_frontier: true
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        Filter size: 10
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /selected_frontier_marker
       Value: true
     - Alpha: 1
       Buffer Length: 1
