@@ -7,11 +7,17 @@ Pure computation with no ROS dependencies.
 import heapq
 import math
 
+import numpy as np
+
 
 class AStarPlanner:
     """Plans paths on occupancy grids using A*."""
 
-    def __init__(self, obstacle_threshold: int = 50):
+    def __init__(
+        self,
+        obstacle_threshold: int = 50,
+        obstacle_inflation_radius: int = 1,
+    ):
         """
         Initialize planner.
 
@@ -19,8 +25,61 @@ class AStarPlanner:
         ----------
         obstacle_threshold : int
             Occupancy values greater than or equal to this are blocked.
+        obstacle_inflation_radius : int
+            Inflation radius in grid cells used to expand obstacles so
+            planned paths include clearance for robot footprint.
         """
         self.obstacle_threshold = obstacle_threshold
+        self.obstacle_inflation_radius = max(0, obstacle_inflation_radius)
+        self._inflation_offsets = self._build_inflation_offsets(
+            self.obstacle_inflation_radius
+        )
+
+    @staticmethod
+    def _build_inflation_offsets(radius: int):
+        """Return circular neighbor offsets used for obstacle inflation."""
+        offsets = []
+
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                if dx * dx + dy * dy <= radius * radius:
+                    offsets.append((dx, dy))
+
+        return offsets
+
+    def inflate_obstacles(self, grid):
+        """Inflate occupied and unknown cells by obstacle_inflation_radius."""
+        radius = self.obstacle_inflation_radius
+
+        if radius <= 0:
+            return grid
+
+        blocked = (grid < 0) | (grid >= self.obstacle_threshold)
+        # blocked = (grid >= self.obstacle_threshold)
+        if not blocked.any():
+            return grid
+
+        height, width = grid.shape
+        inflated = blocked.copy()
+
+        blocked_y, blocked_x = np.nonzero(blocked)
+
+        for y, x in zip(blocked_y, blocked_x):
+            for dx, dy in self._inflation_offsets:
+                nx = x + dx
+                ny = y + dy
+
+                if nx < 0 or nx >= width:
+                    continue
+
+                if ny < 0 or ny >= height:
+                    continue
+
+                inflated[ny, nx] = True
+
+        inflated_grid = grid.copy()
+        inflated_grid[inflated] = self.obstacle_threshold
+        return inflated_grid
 
     def plan(self, grid, start, goal):
         """
@@ -45,10 +104,12 @@ class AStarPlanner:
         ValueError
             If no path exists.
         """
-        if not self.is_valid_cell(start, grid):
+        planning_grid = self.inflate_obstacles(grid)
+
+        if not self.is_valid_cell(start, planning_grid):
             raise ValueError(f'Start cell {start} is invalid.')
 
-        if not self.is_valid_cell(goal, grid):
+        if not self.is_valid_cell(goal, planning_grid):
             raise ValueError(f'Goal cell {goal} is invalid.')
 
         open_set = []
@@ -63,7 +124,10 @@ class AStarPlanner:
             if current == goal:
                 return self.reconstruct_path(came_from, current)
 
-            for neighbor, movement_cost in self.get_neighbors(current, grid):
+            for neighbor, movement_cost in self.get_neighbors(
+                current,
+                planning_grid,
+            ):
                 tentative_g = g_cost[current] + movement_cost
 
                 if neighbor not in g_cost or tentative_g < g_cost[neighbor]:
