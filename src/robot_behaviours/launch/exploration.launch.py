@@ -9,6 +9,11 @@ def generate_launch_description():
         executable='frontier_detector'
     )
 
+    path_generator = Node(
+        package='robot_behaviours',
+        executable='path_generator'
+    )
+
     path_follower = Node(
         package='robot_behaviours',
         executable='path_follower'
@@ -16,5 +21,6 @@ def generate_launch_description():
 
     return LaunchDescription([
         frontier_detector,
+        path_generator,
         path_follower
     ])

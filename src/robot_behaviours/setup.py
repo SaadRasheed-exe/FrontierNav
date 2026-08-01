@@ -27,6 +27,7 @@ setup(
     entry_points={
         'console_scripts': [
             'frontier_detector = robot_behaviours.frontier_detector:main',
+            'path_generator = robot_behaviours.path_generator:main',
             'path_follower = robot_behaviours.path_follower:main',
         ],
     },
