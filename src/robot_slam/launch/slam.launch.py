@@ -14,6 +14,8 @@ def generate_launch_description():
             'base_frame': 'base_link',
             'map_frame': 'map',
             'scan_topic': '/scan',
+            'max_laser_range': 15.0,
+            'map_update_interval': 2.0,
         }],
         # IMPORTANT: lifecycle node, but no manual transitions
     )

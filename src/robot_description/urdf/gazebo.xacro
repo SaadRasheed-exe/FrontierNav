@@ -99,7 +99,7 @@
         <!-- Range settings -->
         <range>
           <min>0.12</min>
-          <max>25.0</max>
+          <max>15.0</max>
           <resolution>0.01</resolution>
         </range>
 
