@@ -1,0 +1,19 @@
+# Python dependencies
+numpy>=1.26
+scipy>=1.9
+opencv-python>=4.10
+pytest>=8.0
+
+# ROS 2 dependencies are expected to be installed through your ROS 2 distribution,
+# for example via apt or the appropriate ROS package manager.
+# Typical packages include:
+# - rclpy
+# - geometry-msgs
+# - sensor-msgs
+# - nav-msgs
+# - tf2-ros
+# - cv-bridge
+# - visualization-msgs
+# - launch
+# - launch-ros
+# - ament-index-python
