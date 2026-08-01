@@ -50,7 +50,7 @@ class PathGeneratorNode(Node):
         self.declare_parameter('planning_frequency', 20.0)
         self.declare_parameter('goal_tolerance', 0.15)
         self.declare_parameter('obstacle_threshold', 50)
-        self.declare_parameter('obstacle_inflation_radius', 0)
+        self.declare_parameter('obstacle_inflation_radius', inflation_radius)
 
         self.map_frame = self.get_parameter('map_frame').value
         self.robot_frame = self.get_parameter('robot_frame').value
@@ -168,7 +168,7 @@ class PathGeneratorNode(Node):
         grid = data.reshape((self.map_msg.info.height, self.map_msg.info.width))
 
         try:
-            path_cells = self.planner.plan(grid, start, goal)
+            path_cells = self.planner.plan(grid, start, goal, debug=True, logger=self.get_logger())
         except ValueError as exc:
             self.get_logger().warn(
                 f'Path planning failed for centroid ({centroid_x:.2f}, {centroid_y:.2f}): {exc}'
