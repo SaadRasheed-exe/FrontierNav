@@ -91,9 +91,6 @@ def generate_launch_description():
         output="screen"
     )
 
-    # Only spawn joint_state_broadcaster once spawn_robot has exited
-    # (i.e. Gazebo has finished creating the entity and the
-    # gz_ros2_control plugin has had a chance to load).
     delayed_joint_state_broadcaster_spawner = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=spawn_robot,
@@ -101,9 +98,6 @@ def generate_launch_description():
         )
     )
 
-    # Only spawn diff_drive_controller once joint_state_broadcaster
-    # has finished spawning, to avoid both spawners hitting the
-    # controller_manager services simultaneously.
     delayed_diff_drive_spawner = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,

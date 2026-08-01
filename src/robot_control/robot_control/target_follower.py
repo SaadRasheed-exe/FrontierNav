@@ -1,12 +1,11 @@
 import rclpy
-
 from rclpy.node import Node
-
 from geometry_msgs.msg import Point
 from geometry_msgs.msg import TwistStamped
 
 
 class TargetFollower(Node):
+    """Target follower node."""
 
     def __init__(self):
         super().__init__('target_follower')
@@ -23,6 +22,7 @@ class TargetFollower(Node):
             10)
 
     def callback(self, msg):
+        """Callback function for target position messages."""
         twist = TwistStamped()
 
         if msg.z == 0:
@@ -44,9 +44,13 @@ class TargetFollower(Node):
 def main():
     rclpy.init()
     node = TargetFollower()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
 
 
 if __name__ == '__main__':

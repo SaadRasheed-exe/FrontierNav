@@ -17,7 +17,6 @@ def generate_launch_description():
             'max_laser_range': 15.0,
             'map_update_interval': 2.0,
         }],
-        # IMPORTANT: lifecycle node, but no manual transitions
     )
 
     lifecycle_manager = Node(
