@@ -1,11 +1,3 @@
-# robot_behaviours/utils/coordinate_transforms.py
-"""
-Coordinate transformation utilities.
-
-Centralizes all grid ↔ world coordinate conversions.
-Used by multiple nodes to avoid duplication.
-"""
-
 from typing import Tuple
 from dataclasses import dataclass
 
@@ -32,7 +24,7 @@ class MapMetadata:
 
 
 class CoordinateTransform:
-    """Grid ↔ World coordinate transformations."""
+    """Grid to world coordinate and vice versa transformations."""
 
     def __init__(self, metadata: MapMetadata):
         """
@@ -140,10 +132,3 @@ class CoordinateTransform:
         clamped_x = max(0, min(grid_x, self.metadata.width - 1))
         clamped_y = max(0, min(grid_y, self.metadata.height - 1))
         return clamped_x, clamped_y
-
-
-# Example usage:
-# metadata = MapMetadata.from_occupancy_grid(occupancy_grid_msg)
-# transform = CoordinateTransform(metadata)
-# world_x, world_y = transform.grid_to_world(10, 20)
-# grid_x, grid_y = transform.world_to_grid(5.5, 3.2)

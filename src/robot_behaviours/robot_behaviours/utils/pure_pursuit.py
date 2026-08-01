@@ -1,11 +1,3 @@
-# robot_behaviours/algorithms/path_following/pure_pursuit.py
-"""
-Pure Pursuit path following algorithm.
-
-Pure computation with no ROS dependencies.
-Easily testable and reusable.
-"""
-
 import math
 from typing import Optional, Tuple, List
 
@@ -80,7 +72,6 @@ class PurePursuitController:
             self.min_lookahead_distance
         )
 
-        # Find closest point
         closest_index = 0
         closest_distance = float('inf')
 
@@ -93,7 +84,6 @@ class PurePursuitController:
                 closest_distance = distance
                 closest_index = i
 
-        # Find first point at lookahead distance
         for i in range(closest_index, len(path_points)):
             px, py = path_points[i]
             distance = math.sqrt(
@@ -153,7 +143,6 @@ class PurePursuitController:
         target_x_robot = cos_yaw * dx + sin_yaw * dy
         target_y_robot = -sin_yaw * dx + cos_yaw * dy
 
-        # Distance to target
         distance = math.sqrt(
             target_x_robot ** 2 + target_y_robot ** 2
         )
@@ -161,22 +150,15 @@ class PurePursuitController:
         if distance < 0.001:
             return 0.0, 0.0
 
-        # Pure Pursuit curvature
         curvature = 2.0 * target_y_robot / (distance * distance)
-
-        # Base linear velocity
         linear_velocity = self.max_linear_velocity
-
-        # Angular velocity from curvature
         angular_velocity = curvature * linear_velocity
 
-        # Limit angular velocity
         angular_velocity = max(
             -self.max_angular_velocity,
             min(angular_velocity, self.max_angular_velocity)
         )
 
-        # Slow down proportionally to turn sharpness
         turn_factor = 1.0 - min(
             abs(angular_velocity) / self.max_angular_velocity,
             1.0
@@ -286,21 +268,3 @@ class PathFollowingState:
         self.current_path = None
         self.path_index = 0
         self.is_following_path = False
-
-
-# Example usage:
-# controller = PurePursuitController(lookahead_distance=0.5)
-# state = PathFollowingState(goal_tolerance=0.15)
-#
-# state.load_path(path_points)
-# while state.is_following_path:
-#     target = controller.find_lookahead_point(
-#         state.current_path, robot_x, robot_y
-#     )
-#     linear_vel, angular_vel = controller.compute_velocity_command(
-#         robot_x, robot_y, robot_yaw, target[0], target[1]
-#     )
-#
-#     if state.is_goal_reached(robot_x, robot_y):
-#         state.clear_path()
-#         break

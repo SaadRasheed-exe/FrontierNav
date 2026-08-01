@@ -1,13 +1,4 @@
-# robot_behaviours/publishers/frontier_publishers.py
-"""
-Publisher classes for frontier visualization.
-
-Separates all visualization logic from computation.
-Can be enabled/disabled or swapped independently.
-"""
-
 from typing import List, Tuple
-
 from visualization_msgs.msg import Marker, MarkerArray
 from geometry_msgs.msg import Point, Pose, PoseArray
 
@@ -53,6 +44,16 @@ class FrontierCellsPublisher:
         origin_y : float
             Map origin Y.
         """
+
+        # Delete previous markers
+        del_marker = Marker()
+        del_marker.header.frame_id = frame_id
+        del_marker.header.stamp = self.node.get_clock().now().to_msg()
+        del_marker.ns = 'frontiers'
+        del_marker.id = 0
+        del_marker.action = Marker.DELETEALL
+
+        # Create new marker for frontier cells
         marker = Marker()
         marker.header.frame_id = frame_id
         marker.header.stamp = self.node.get_clock().now().to_msg()
@@ -77,6 +78,7 @@ class FrontierCellsPublisher:
             marker.points.append(point)
 
         marker.lifetime.sec = 0
+        self.publisher.publish(del_marker)
         self.publisher.publish(marker)
 
 
@@ -113,7 +115,17 @@ class CentroidPublisher:
         frame_id : str
             TF frame ID.
         """
-        marker_array = MarkerArray()
+
+        # Delete previous markers
+        del_marker_array = MarkerArray()
+        del_marker = Marker()
+        del_marker.header.frame_id = frame_id
+        del_marker.header.stamp = self.node.get_clock().now().to_msg()
+        del_marker.ns = 'frontier_centroids'
+        del_marker.id = 0
+        del_marker.action = Marker.DELETEALL
+        del_marker_array.markers.append(del_marker)
+
 
         color_map = {
             'red': (1.0, 0.0, 0.0),
@@ -122,14 +134,8 @@ class CentroidPublisher:
         }
         r, g, b = color_map.get(color, (1.0, 0.0, 0.0))
 
-        del_marker = Marker()
-        del_marker.header.frame_id = frame_id
-        del_marker.header.stamp = self.node.get_clock().now().to_msg()
-        del_marker.ns = 'frontier_centroids'
-        del_marker.id = 0
-        del_marker.action = Marker.DELETEALL
-        marker_array.markers.append(del_marker)
-
+        # Create new markers for centroids
+        marker_array = MarkerArray()
         for i, (x, y) in enumerate(centroids):
             marker = Marker()
             marker.header.frame_id = frame_id
@@ -155,6 +161,7 @@ class CentroidPublisher:
             marker.lifetime.sec = 0
             marker_array.markers.append(marker)
 
+        self.publisher.publish(del_marker_array)
         self.publisher.publish(marker_array)
 
 
@@ -190,8 +197,19 @@ class GoalPublisher:
         frame_id : str
             TF frame ID.
         """
-        marker_array = MarkerArray()
 
+        # Delete previous markers
+        del_marker_array = MarkerArray()
+        del_marker = Marker()
+        del_marker.header.frame_id = frame_id
+        del_marker.header.stamp = self.node.get_clock().now().to_msg()
+        del_marker.ns = 'frontier_goals'
+        del_marker.id = 0
+        del_marker.action = Marker.DELETEALL
+        del_marker_array.markers.append(del_marker)
+
+        # Create new markers for navigation goals
+        marker_array = MarkerArray()
         for i, (x, y) in enumerate(goal_positions):
             marker = Marker()
             marker.header.frame_id = frame_id
@@ -217,6 +235,7 @@ class GoalPublisher:
             marker.lifetime.sec = 0
             marker_array.markers.append(marker)
 
+        self.publisher.publish(del_marker_array)
         self.publisher.publish(marker_array)
 
 
@@ -265,15 +284,3 @@ class GoalPosePublisher:
             pose_array.poses.append(pose)
 
         self.publisher.publish(pose_array)
-
-
-# Example usage:
-# frontier_pub = FrontierCellsPublisher(node)
-# centroid_pub = CentroidPublisher(node)
-# goal_pub = GoalPublisher(node)
-# pose_pub = GoalPosePublisher(node)
-#
-# frontier_pub.publish(frontier_cells, frame_id, resolution, origin_x, origin_y)
-# centroid_pub.publish(centroids, frame_id)
-# goal_pub.publish(goal_positions, frame_id)
-# pose_pub.publish(goal_positions, frame_id)

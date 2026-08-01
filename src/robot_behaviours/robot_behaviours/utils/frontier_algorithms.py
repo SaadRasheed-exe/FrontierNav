@@ -1,10 +1,3 @@
-# robot_behaviours/algorithms/frontier_detection/frontier_algorithms.py
-"""
-Pure frontier detection algorithms with NO ROS dependencies.
-
-These can be unit tested easily and used independently.
-"""
-
 from typing import List, Tuple, Set
 from collections import deque
 import numpy as np
@@ -43,16 +36,14 @@ class FrontierDetectionAlgorithm:
                 if grid[y, x] != 0:
                     continue
 
-                # Check neighboring cells
                 for nx, ny in self._get_neighbors(x, y):
 
-                    # Bounds check
                     if nx < 0 or nx >= width:
                         continue
                     if ny < 0 or ny >= height:
                         continue
 
-                    # Unknown neighbor -> frontier
+                    # Unknown neighbor is a frontier cell
                     if grid[ny, nx] == -1:
                         frontier_cells.append((x, y))
                         break
@@ -137,7 +128,6 @@ class FrontierClusterer:
                         visited.add(neighbor)
                         queue.append(neighbor)
 
-            # Filter by minimum size
             if len(current_cluster) >= self.min_cluster_size:
                 raw_clusters.append(current_cluster)
 
@@ -149,7 +139,6 @@ class FrontierClusterer:
         if len(clusters) <= 1:
             return [c for c in clusters if len(c) >= self.min_cluster_size]
 
-        # Union-Find
         parent = list(range(len(clusters)))
         def find(i):
             while parent[i] != i:
@@ -161,7 +150,7 @@ class FrontierClusterer:
             if pi != pj:
                 parent[pi] = pj
 
-        # Build KD-trees per cluster, check nearest cross-cluster distance
+        # Build KD-trees per cluster and check nearest cross-cluster distance
         trees = [cKDTree(np.array(c)) for c in clusters]
         for i in range(len(clusters)):
             for j in range(i + 1, len(clusters)):
@@ -223,11 +212,9 @@ class CentroidCalculator:
         if not cluster:
             raise ValueError("Cannot compute centroid of empty cluster")
 
-        # Calculate mean grid coordinates
         grid_x = sum(cell[0] for cell in cluster) / len(cluster)
         grid_y = sum(cell[1] for cell in cluster) / len(cluster)
 
-        # Convert to world coordinates
         world_x = origin_x + (grid_x + 0.5) * resolution
         world_y = origin_y + (grid_y + 0.5) * resolution
 
@@ -261,7 +248,6 @@ class CentroidCalculator:
         if not cluster:
             raise ValueError("Cannot find nearest cell in empty cluster")
 
-        # Calculate centroid in grid coordinates
         centroid_x = sum(cell[0] for cell in cluster) / len(cluster)
         centroid_y = sum(cell[1] for cell in cluster) / len(cluster)
 
@@ -289,18 +275,3 @@ class CentroidCalculator:
             )
 
         return closest_cell
-
-
-# Example usage:
-# detector = FrontierDetectionAlgorithm()
-# frontiers = detector.detect(grid)
-#
-# clusterer = FrontierClusterer(min_cluster_size=5)
-# clusters = clusterer.cluster(frontiers)
-#
-# calculator = CentroidCalculator()
-# for cluster in clusters:
-#     centroid = calculator.calculate_centroid(
-#         cluster, 0.05, -10.0, -10.0
-#     )
-#     nearest = calculator.calculate_nearest_cell(cluster, grid)

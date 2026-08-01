@@ -1,12 +1,3 @@
-"""Path follower node for frontier-based exploration.
-
-The node subscribes to the path published by the path generator node and
-drives the robot along it using a pure pursuit controller. It also
-monitors the LiDAR scan to slow down or stop for nearby obstacles, and
-runs a recovery behavior (back up + turn away + request a new path) if
-it stays stuck too long.
-"""
-
 import rclpy
 from rclpy.node import Node
 
@@ -33,11 +24,14 @@ class PathFollowerNode(Node):
     def __init__(self):
         super().__init__('path_follower')
 
+        # Frames and topics
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('robot_frame', 'base_link')
         self.declare_parameter('scan_topic', '/scan')
         self.declare_parameter('cmd_vel_topic', '/diff_drive_controller/cmd_vel')
         self.declare_parameter('path_topic', '/exploration_path')
+
+        # Control parameters
         self.declare_parameter('control_frequency', 20.0)
         self.declare_parameter('goal_tolerance', 0.15)
         self.declare_parameter('obstacle_stop_distance', 0.35)
@@ -49,14 +43,10 @@ class PathFollowerNode(Node):
         self.declare_parameter('min_linear_velocity', 0.1)
         self.declare_parameter('max_angular_velocity', 1.0)
 
-        # --- Recovery behavior parameters ---
-        # How long the robot can sit in the "critical obstacle" state before
-        # we decide it's actually stuck (not just briefly clipping something).
+        # Recovery behavior parameters
         self.declare_parameter('stuck_timeout', 2.0)
-        # Reverse speed / duration used to back away from the obstacle.
         self.declare_parameter('recovery_backup_speed', 0.12)
         self.declare_parameter('recovery_backup_duration', 1.5)
-        # In-place rotation speed / duration to turn away from the obstacle.
         self.declare_parameter('recovery_rotate_speed', 0.6)
         self.declare_parameter('recovery_rotate_duration', 1.2)
 
@@ -65,6 +55,7 @@ class PathFollowerNode(Node):
         self.scan_topic = self.get_parameter('scan_topic').value
         self.cmd_vel_topic = self.get_parameter('cmd_vel_topic').value
         self.path_topic = self.get_parameter('path_topic').value
+
         self.control_frequency = self.get_parameter('control_frequency').value
         self.goal_tolerance = self.get_parameter('goal_tolerance').value
         self.obstacle_stop_distance = self.get_parameter('obstacle_stop_distance').value
@@ -82,7 +73,7 @@ class PathFollowerNode(Node):
 
         # Recovery state machine: 'FOLLOWING' -> 'BACKUP' -> 'ROTATE' -> 'FOLLOWING'
         self.robot_state = 'FOLLOWING'
-        self.stuck_since = None          # when we first saw a critical obstacle
+        self.stuck_since = None
         self.recovery_state_start = None  # when the current recovery phase began
         self.recovery_turn_sign = 1.0     # +1 = turn left, -1 = turn right
 
@@ -121,14 +112,16 @@ class PathFollowerNode(Node):
             self.scan_callback,
             10,
         )
-
         self.cmd_vel_pub = self.create_publisher(
             TwistStamped,
             self.cmd_vel_topic,
             10,
         )
 
-        self.timer = self.create_timer(1.0 / self.control_frequency, self.control_loop)
+        self.timer = self.create_timer(
+            1.0 / self.control_frequency,
+            self.control_loop
+        )
 
         self.get_logger().info('Path follower started.')
 
@@ -184,9 +177,6 @@ class PathFollowerNode(Node):
 
     def start_recovery(self, obstacle_result):
         """Begin the recovery maneuver: back up, then turn away from the wall."""
-        # Decide which way to turn once we're backed up: turn away from
-        # whichever side has more/closer obstacle readings. angles are in
-        # radians relative to robot-forward, positive = left.
         angles = obstacle_result.angles_with_obstacles
         if angles:
             average_angle = sum(angles) / len(angles)
@@ -209,10 +199,9 @@ class PathFollowerNode(Node):
         if self.robot_state == 'BACKUP':
             elapsed = self._elapsed_since(self.recovery_state_start)
             if elapsed < self.recovery_backup_duration:
-                # Drive straight backward, no turning, to get clear of the wall.
                 self.publish_twist(-abs(self.recovery_backup_speed), 0.0)
                 return
-            # Backup phase done, move on to rotating away.
+            
             self.robot_state = 'ROTATE'
             self.recovery_state_start = self.get_clock().now()
 
@@ -221,9 +210,9 @@ class PathFollowerNode(Node):
             if elapsed < self.recovery_rotate_duration:
                 self.publish_twist(0.0, self.recovery_turn_sign * abs(self.recovery_rotate_speed))
                 return
-            # Recovery finished. Drop the current path so the planner has to
-            # give us a new one instead of driving straight back into the wall.
+            
             self.stop_robot()
+            # Clear current path
             self.current_path = None
             self.path_state.clear_path()
             self.stuck_since = None
@@ -282,8 +271,6 @@ class PathFollowerNode(Node):
                 self.stop_robot()
                 return
             else:
-                # Obstacle cleared on its own (e.g. it moved) before we hit
-                # the stuck timeout - reset the timer.
                 self.stuck_since = None
 
             if obstacle_result.is_obstacle_slow:
@@ -313,7 +300,6 @@ class PathFollowerNode(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = PathFollowerNode()
-
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:

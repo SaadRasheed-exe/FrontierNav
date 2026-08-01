@@ -1,11 +1,3 @@
-# robot_behaviours/safety/obstacle_detector.py
-"""
-Obstacle detection from LiDAR data.
-
-Pure algorithm for detecting obstacles. No ROS node logic.
-Can be used by multiple nodes independently.
-"""
-
 import math
 from typing import Optional, List
 from dataclasses import dataclass
@@ -15,9 +7,9 @@ from dataclasses import dataclass
 class ObstacleDetectionResult:
     """Result of obstacle detection."""
     minimum_distance: Optional[float]
-    is_obstacle_critical: bool  # Too close to stop
-    is_obstacle_slow: bool      # Close enough to slow down
-    angles_with_obstacles: List[float]  # Angles where obstacles detected
+    is_obstacle_critical: bool
+    is_obstacle_slow: bool
+    angles_with_obstacles: List[float]
 
 
 class LidarObstacleDetector:
@@ -71,7 +63,6 @@ class LidarObstacleDetector:
             if abs(angle) > self.front_angle_rad:
                 continue
 
-            # Ignore invalid measurements
             if not self._is_valid_range(distance):
                 continue
 
@@ -81,7 +72,6 @@ class LidarObstacleDetector:
             if distance <= self.slow_distance:
                 obstacle_angles.append(angle)
 
-        # Handle no valid measurements
         if min_distance == float('inf'):
             return ObstacleDetectionResult(
                 minimum_distance=None,
@@ -111,7 +101,6 @@ class LidarObstacleDetector:
         ObstacleDetectionResult
             Detection results.
         """
-        # Build angle list
         angles = [
             scan_msg.angle_min + i * scan_msg.angle_increment
             for i in range(len(scan_msg.ranges))
@@ -260,18 +249,3 @@ class VelocityController:
         # Linear interpolation between stop and slow
         ratio = (obstacle_distance - stop_distance) / (slow_distance - stop_distance)
         return linear_velocity * ratio
-
-
-# Example usage:
-# detector = LidarObstacleDetector(front_angle_degrees=30.0)
-# result = detector.detect_from_scan_msg(scan_message)
-#
-# if result.is_obstacle_critical:
-#     print("STOP!")
-# elif result.is_obstacle_slow:
-#     print(f"Slow down: obstacle at {result.minimum_distance} m")
-#
-# controller = VelocityController()
-# adjusted_vel = controller.apply_obstacle_slowdown(
-#     desired_velocity, result.minimum_distance, stop_dist, slow_dist
-# )

@@ -1,13 +1,5 @@
-# robot_behaviours/utils/tf_manager.py
-"""
-Transform management utilities.
-
-Centralizes TF lookups and conversions.
-"""
-
 import math
 from typing import Optional, Tuple
-
 import rclpy
 from tf2_ros import TransformException
 
@@ -192,8 +184,3 @@ class TransformManager:
         )
         
         return x, y, yaw
-
-
-# Example usage:
-# tf_manager = TransformManager(tf_buffer, node.get_logger())
-# robot_x, robot_y, robot_yaw = tf_manager.get_pose_2d('map', 'base_link')

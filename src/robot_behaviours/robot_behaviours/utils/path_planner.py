@@ -1,13 +1,6 @@
-"""
-Grid-based path planning utilities.
-
-Pure computation with no ROS dependencies.
-"""
-
 import heapq
 import math
 from collections import deque
-
 import numpy as np
 
 
@@ -177,17 +170,6 @@ class AStarPlanner:
         Find a "back away from the obstacle" path for a start cell that
         sits inside the obstacle inflation buffer.
 
-        This performs a BFS from `start` over cells that are traversable
-        on the *raw* (uninflated) grid -- so the escape route never
-        crosses an actual obstacle. Rather than stopping at the very
-        first cell that merely clears the inflation buffer, it keeps
-        retreating until it reaches a valid cell that is also at least
-        `min_escape_distance` grid cells away from `start`, so the robot
-        gets real clearance rather than just barely stepping out of the
-        buffer. If the reachable free space is too small/cramped to get
-        that far, it falls back to the farthest valid cell it managed to
-        reach.
-
         Parameters
         ----------
         grid : 2D numpy array
@@ -238,7 +220,7 @@ class AStarPlanner:
                     best_valid_node = current
                     best_valid_distance = current_distance
 
-                # Far enough away from the unsafe start -- retreat here.
+                # Far enough away from the unsafe start
                 if current_distance >= min_escape_distance:
                     return self.reconstruct_path(came_from, current)
 
@@ -253,10 +235,6 @@ class AStarPlanner:
                 if neighbor in visited:
                     continue
 
-                # Only step through cells that are actually free on the
-                # raw grid -- the escape maneuver must never cross a real
-                # obstacle, even though it's allowed to cross the soft
-                # inflation buffer it started in.
                 if not self.is_valid_cell(neighbor, grid):
                     continue
 
@@ -264,16 +242,14 @@ class AStarPlanner:
                 came_from[neighbor] = current
                 queue.append(neighbor)
 
-        # Couldn't reach a cell that's both valid and far enough away.
-        # Settle for the farthest valid cell we did manage to reach.
+        # Settle for the farthest valid cell we did manage to reach
         if best_valid_node is not None:
             return self.reconstruct_path(came_from, best_valid_node)
 
-        # No safe cell reachable at all (boxed in by real obstacles on
-        # all reachable sides) -- stay put.
+        # No safe cell reachable
         return [start]
 
-    def plan(self, grid, start, goal, debug=False, logger=None):
+    def plan(self, grid, start, goal):
         """
         Plan a path using A*.
 
@@ -289,44 +265,19 @@ class AStarPlanner:
         Returns
         -------
         list
-            List of (x, y) grid coordinates. If `start` lies inside the
-            obstacle inflation buffer (but not on an actual obstacle),
-            this instead returns a short retreat path out of the buffer
-            -- see `find_escape_path` -- rather than a path toward the
-            goal. If the goal is unreachable and allow_partial_path is
-            True, this is the path to the expanded node that ended up
-            closest to the goal (which may just be [start] if start is
-            fully boxed in).
+            List of (x, y) grid coordinates.
 
         Raises
         ------
         ValueError
-            If start/goal are invalid, or if no path (full or partial)
-            exists and allow_partial_path is False.
+            If no path (full or partial) exists and allow_partial_path is False.
         """
         planning_grid = self.inflate_obstacles(grid)
 
-        # If the start cell is only blocked because it falls inside the
-        # obstacle inflation buffer (i.e. it's fine on the raw grid),
-        # back the robot out of the buffer instead of planning to the
-        # goal from an unsafe cell.
         if not self.is_valid_cell(start, planning_grid) and self.is_valid_cell(
             start, grid
         ):
-            if debug and logger is not None:
-                logger.warn(
-                    f'Start cell {start} is inside the obstacle inflation buffer; '
-                    'retreating to a safe cell instead of planning to the goal.'
-                )
             return self.find_escape_path(grid, planning_grid, start)
-
-        # valid_start, reason = self.is_valid_cell(start, planning_grid, debug=True)
-        # if not valid_start:
-        #     raise ValueError(f'Start cell {start} is invalid: {reason}')
-
-        # valid, reason = self.is_valid_cell(goal, planning_grid, debug=True)
-        # if not valid:
-        #     raise ValueError(f'Goal cell {goal} is invalid: {reason}')
 
         distance_field = None
         if self.obstacle_proximity_weight > 0 and self.obstacle_proximity_radius > 0:

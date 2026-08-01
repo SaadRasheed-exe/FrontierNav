@@ -1,26 +1,10 @@
-"""Path generator node for frontier-based exploration.
-
-The node subscribes to frontier centroid poses and the occupancy grid map,
-selects the closest reachable frontier centroid to the robot, plans a path
-to it with A*, and publishes the resulting path. If planning fails for the
-closest centroid, it falls back to the next closest centroid and keeps
-trying until a path is found or the candidate list is exhausted.
-
-Once a path has been published, the node keeps tracking the robot's
-progress toward the selected goal so that it knows when to select and
-publish a path to a new frontier.
-"""
-
 import math
-
 import numpy as np
-
 import rclpy
 from rclpy.node import Node
 
 from geometry_msgs.msg import Pose, PoseArray, PoseStamped
 from nav_msgs.msg import OccupancyGrid, Path
-
 import tf2_ros
 
 from robot_behaviours.utils.coordinate_transforms import (
@@ -42,11 +26,14 @@ class PathGeneratorNode(Node):
         map_res = 0.05
         inflation_radius = int(math.ceil(robot_radius / map_res))
 
+        # Frames and topics
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('robot_frame', 'base_link')
         self.declare_parameter('centroid_topic', '/frontier_centroids_pose')
         self.declare_parameter('map_topic', '/map')
         self.declare_parameter('path_topic', '/exploration_path')
+
+        # Planner parameters
         self.declare_parameter('planning_frequency', 20.0)
         self.declare_parameter('goal_tolerance', 0.15)
         self.declare_parameter('obstacle_threshold', 50)
@@ -73,8 +60,7 @@ class PathGeneratorNode(Node):
             obstacle_threshold=self.obstacle_threshold,
             obstacle_inflation_radius=self.obstacle_inflation_radius,
         )
-        # Used only to detect when the robot has reached the currently
-        # selected goal, so a new frontier can be chosen.
+
         self.path_state = PathFollowingState(goal_tolerance=self.goal_tolerance)
 
         self.tf_buffer = tf2_ros.Buffer()
@@ -93,7 +79,6 @@ class PathGeneratorNode(Node):
             self.map_callback,
             10,
         )
-
         self.path_pub = self.create_publisher(
             Path,
             self.path_topic,
@@ -101,7 +86,6 @@ class PathGeneratorNode(Node):
         )
 
         self.timer = self.create_timer(1.0 / self.planning_frequency, self.planning_loop)
-
         self.get_logger().info('Path generator started.')
 
     def centroid_callback(self, msg: PoseArray) -> None:
