@@ -224,8 +224,8 @@ class PathFollowerNode(Node):
             # Recovery finished. Drop the current path so the planner has to
             # give us a new one instead of driving straight back into the wall.
             self.stop_robot()
-            # self.current_path = None
-            # self.path_state.clear_path()
+            self.current_path = None
+            self.path_state.clear_path()
             self.stuck_since = None
             self.robot_state = 'FOLLOWING'
             self.get_logger().info('Recovery complete.')

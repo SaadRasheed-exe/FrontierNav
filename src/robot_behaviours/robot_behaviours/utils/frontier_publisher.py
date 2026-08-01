@@ -122,6 +122,14 @@ class CentroidPublisher:
         }
         r, g, b = color_map.get(color, (1.0, 0.0, 0.0))
 
+        del_marker = Marker()
+        del_marker.header.frame_id = frame_id
+        del_marker.header.stamp = self.node.get_clock().now().to_msg()
+        del_marker.ns = 'frontier_centroids'
+        del_marker.id = 0
+        del_marker.action = Marker.DELETEALL
+        marker_array.markers.append(del_marker)
+
         for i, (x, y) in enumerate(centroids):
             marker = Marker()
             marker.header.frame_id = frame_id

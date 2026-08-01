@@ -8,6 +8,7 @@ These can be unit tested easily and used independently.
 from typing import List, Tuple, Set
 from collections import deque
 import numpy as np
+from scipy.spatial import cKDTree
 
 
 class FrontierDetectionAlgorithm:
@@ -76,7 +77,11 @@ class FrontierDetectionAlgorithm:
 class FrontierClusterer:
     """Groups neighboring frontier cells into clusters."""
 
-    def __init__(self, min_cluster_size: int = 5):
+    def __init__(
+            self,
+            min_cluster_size: int = 5,
+            merge_distance: int = 20.0,
+        ):
         """
         Initialize clusterer.
 
@@ -86,6 +91,7 @@ class FrontierClusterer:
             Minimum cells required for a cluster to be kept.
         """
         self.min_cluster_size = min_cluster_size
+        self.merge_distance = merge_distance
 
     def cluster(
         self,
@@ -106,20 +112,20 @@ class FrontierClusterer:
         """
         frontier_set: Set[Tuple[int, int]] = set(frontier_cells)
         visited: Set[Tuple[int, int]] = set()
-        clusters: List[List[Tuple[int, int]]] = []
+        raw_clusters: List[List[Tuple[int, int]]] = []
 
         for cell in frontier_cells:
 
             if cell in visited:
                 continue
 
-            cluster = []
+            current_cluster = []
             queue = deque([cell])
             visited.add(cell)
 
             while queue:
                 current = queue.popleft()
-                cluster.append(current)
+                current_cluster.append(current)
 
                 x, y = current
 
@@ -132,10 +138,43 @@ class FrontierClusterer:
                         queue.append(neighbor)
 
             # Filter by minimum size
-            if len(cluster) >= self.min_cluster_size:
-                clusters.append(cluster)
+            if len(current_cluster) >= self.min_cluster_size:
+                raw_clusters.append(current_cluster)
 
+        clusters = self._merge_nearby_clusters(raw_clusters)
         return clusters
+
+    def _merge_nearby_clusters(self, clusters):
+        """Merge clusters whose nearest cells are within merge_distance."""
+        if len(clusters) <= 1:
+            return [c for c in clusters if len(c) >= self.min_cluster_size]
+
+        # Union-Find
+        parent = list(range(len(clusters)))
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+        def union(i, j):
+            pi, pj = find(i), find(j)
+            if pi != pj:
+                parent[pi] = pj
+
+        # Build KD-trees per cluster, check nearest cross-cluster distance
+        trees = [cKDTree(np.array(c)) for c in clusters]
+        for i in range(len(clusters)):
+            for j in range(i + 1, len(clusters)):
+                dist, _ = trees[i].query(clusters[j], k=1)
+                if dist.min() <= self.merge_distance:
+                    union(i, j)
+
+        merged = {}
+        for i, cluster in enumerate(clusters):
+            root = find(i)
+            merged.setdefault(root, []).extend(cluster)
+
+        return [c for c in merged.values() if len(c) >= self.min_cluster_size]
 
     @staticmethod
     def _get_neighbors(x: int, y: int) -> List[Tuple[int, int]]:
