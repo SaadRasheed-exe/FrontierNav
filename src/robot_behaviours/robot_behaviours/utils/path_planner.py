@@ -360,35 +360,25 @@ class AStarPlanner:
 
         return neighbors
 
-    def is_valid_cell(self, cell, grid, debug=False):
+    def is_valid_cell(self, cell, grid):
         """Check whether a cell is inside the map and traversable."""
         x, y = cell
         height, width = grid.shape
 
         if x < 0 or x >= width:
-            if debug:
-                return False, f'X coordinate {x} is out of bounds (0, {width - 1})'
             return False
 
         if y < 0 or y >= height:
-            if debug:
-                return False, f'Y coordinate {y} is out of bounds (0, {height - 1})'
             return False
 
         value = grid[y, x]
 
         if value < 0:
-            if debug:
-                return False, f'Cell {cell} is unknown (value {value})'
             return False
 
         if value >= self.obstacle_threshold:
-            if debug:
-                return False, f'Cell {cell} is occupied (value {value})'
             return False
 
-        if debug:
-            return True, 'Cell is valid'
         return True
 
     @staticmethod

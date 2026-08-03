@@ -152,7 +152,7 @@ class PathGeneratorNode(Node):
         grid = data.reshape((self.map_msg.info.height, self.map_msg.info.width))
 
         try:
-            path_cells = self.planner.plan(grid, start, goal, debug=True, logger=self.get_logger())
+            path_cells = self.planner.plan(grid, start, goal)
         except ValueError as exc:
             self.get_logger().warn(
                 f'Path planning failed for centroid ({centroid_x:.2f}, {centroid_y:.2f}): {exc}'
