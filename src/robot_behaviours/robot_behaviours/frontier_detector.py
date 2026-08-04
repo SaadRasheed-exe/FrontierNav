@@ -27,10 +27,28 @@ class FrontierDetectorNode(Node):
         super().__init__('frontier_detector')
 
         self.declare_parameter('min_frontier_size', 5)
+        self.declare_parameter('maze_rows', 9)
+        self.declare_parameter('maze_cols', 9)
+        self.declare_parameter('maze_cell_size', 3.0)
         min_frontier_size = (
             self.get_parameter('min_frontier_size')
             .get_parameter_value()
             .integer_value
+        )
+        self.maze_rows = (
+            self.get_parameter('maze_rows')
+            .get_parameter_value()
+            .integer_value
+        )
+        self.maze_cols = (
+            self.get_parameter('maze_cols')
+            .get_parameter_value()
+            .integer_value
+        )
+        self.maze_cell_size = (
+            self.get_parameter('maze_cell_size')
+            .get_parameter_value()
+            .double_value
         )
 
         self.detector = FrontierDetectionAlgorithm()
@@ -74,8 +92,10 @@ class FrontierDetectorNode(Node):
 
             # Compute centroids and navigation goals
             metadata = MapMetadata.from_occupancy_grid(msg)
+            transform = CoordinateTransform(metadata)
             centroids = []
-            goal_cells = []
+            goal_positions = []
+
             for cluster in clusters:
                 try:
                     centroid = self.centroid_calculator.calculate_centroid(
@@ -84,24 +104,34 @@ class FrontierDetectorNode(Node):
                         metadata.origin_x,
                         metadata.origin_y,
                     )
-                    centroids.append(centroid)
+
+                    if not self._is_within_maze_bounds(*centroid):
+                        self.get_logger().debug(
+                            'Dropping frontier centroid outside maze bounds: '
+                            f'({centroid[0]:.2f}, {centroid[1]:.2f})'
+                        )
+                        continue
 
                     # Find valid free cell nearest to centroid
                     goal_cell = self.centroid_calculator.calculate_nearest_cell(
                         cluster,
                         grid,
                     )
-                    goal_cells.append(goal_cell)
+
+                    goal_position = transform.grid_to_world(*goal_cell)
+                    if not self._is_within_maze_bounds(*goal_position):
+                        self.get_logger().debug(
+                            'Dropping frontier goal outside maze bounds: '
+                            f'({goal_position[0]:.2f}, {goal_position[1]:.2f})'
+                        )
+                        continue
+
+                    centroids.append(centroid)
+                    goal_positions.append(goal_position)
 
                 except ValueError as e:
                     self.get_logger().warn(f'Cluster processing failed: {e}')
                     continue
-
-            transform = CoordinateTransform(metadata)
-            goal_positions = [
-                transform.grid_to_world(x, y)
-                for x, y in goal_cells
-            ]
 
             self.frontier_pub.publish(
                 frontiers,
@@ -117,11 +147,22 @@ class FrontierDetectorNode(Node):
             self.get_logger().info(
                 f'Frontier cells: {len(frontiers)}, '
                 f'clusters: {len(clusters)}, '
-                f'valid goals: {len(goal_cells)}'
+                f'valid centroids: {len(centroids)}, '
+                f'valid goals: {len(goal_positions)}'
             )
 
         except Exception as e:
             self.get_logger().error(f'Frontier detection failed: {e}')
+
+    def _is_within_maze_bounds(self, world_x: float, world_y: float) -> bool:
+        """Return True when a world point lies inside the maze outer walls."""
+        half_width = (self.maze_cols * self.maze_cell_size) / 2.0
+        half_height = (self.maze_rows * self.maze_cell_size) / 2.0
+
+        return (
+            -half_width < world_x < half_width
+            and -half_height < world_y < half_height
+        )
 
     @staticmethod
     def _msg_to_grid(msg: OccupancyGrid) -> np.ndarray:
