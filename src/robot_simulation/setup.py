@@ -29,6 +29,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'scan_fix.py = robot_simulation.scan_fix:main',
         ],
     },
 )

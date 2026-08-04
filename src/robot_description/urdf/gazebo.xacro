@@ -82,7 +82,7 @@
       <always_on>true</always_on>
       <visualize>true</visualize>
       <update_rate>10</update_rate>
-      <topic>scan</topic>
+      <topic>scan_raw</topic>
       <gz_frame_id>lidar_link</gz_frame_id>
 
       <lidar>

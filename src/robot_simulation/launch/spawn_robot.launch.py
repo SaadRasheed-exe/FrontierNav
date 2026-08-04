@@ -20,15 +20,6 @@ def generate_launch_description():
         "robot.urdf.xacro"
     )
 
-    clock_bridge = Node(
-        package="ros_gz_bridge",
-        executable="parameter_bridge",
-        arguments=[
-            "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"
-        ],
-        output="screen"
-    )
-
     robot_description = ParameterValue(
         Command(["xacro" + " " + xacro_file]),
         value_type=str
@@ -64,10 +55,13 @@ def generate_launch_description():
         output="screen"
     )
 
-    lidar_bridge = Node(
+    bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
-        arguments=["/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan"],
+        arguments=[
+            "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
+            "/scan_raw@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
+        ],
         output="screen"
     )
 
@@ -105,12 +99,18 @@ def generate_launch_description():
         )
     )
 
+    scan_fixer = Node(
+        package="robot_simulation",
+        executable="scan_fix.py",
+        output="screen"
+    )
+
     return LaunchDescription([
-        clock_bridge,
+        bridge,
+        scan_fixer,
         robot_state_publisher,
         spawn_robot,
         image_bridge,
-        lidar_bridge,
         delayed_joint_state_broadcaster_spawner,
         delayed_diff_drive_spawner,
     ])
