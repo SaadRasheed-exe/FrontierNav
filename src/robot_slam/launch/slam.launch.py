@@ -15,7 +15,7 @@ def generate_launch_description():
             'map_frame': 'map',
             'scan_topic': '/scan',
             'max_laser_range': 15.0,
-            'map_update_interval': 2.0,
+            'map_update_interval': 0.5,
         }],
     )
 
@@ -28,7 +28,7 @@ def generate_launch_description():
             'use_sim_time': True,
             'autostart': True,
             'node_names': ['slam_toolbox'],
-            'bond_timeout': 10.0,
+            'bond_timeout': 0.0,
         }]
     )
 

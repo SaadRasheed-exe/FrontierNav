@@ -45,15 +45,7 @@ class FrontierCellsPublisher:
             Map origin Y.
         """
 
-        # Delete previous markers
-        del_marker = Marker()
-        del_marker.header.frame_id = frame_id
-        del_marker.header.stamp = self.node.get_clock().now().to_msg()
-        del_marker.ns = 'frontiers'
-        del_marker.id = 0
-        del_marker.action = Marker.DELETEALL
-
-        # Create new marker for frontier cells
+        # Update the marker in place so RViz replaces the previous set.
         marker = Marker()
         marker.header.frame_id = frame_id
         marker.header.stamp = self.node.get_clock().now().to_msg()
@@ -78,7 +70,6 @@ class FrontierCellsPublisher:
             marker.points.append(point)
 
         marker.lifetime.sec = 0
-        self.publisher.publish(del_marker)
         self.publisher.publish(marker)
 
 
@@ -98,6 +89,22 @@ class CentroidPublisher:
         """
         self.node = node
         self.publisher = node.create_publisher(MarkerArray, topic, 10)
+        self._last_count = 0
+
+    def _delete_stale_markers(self, frame_id: str, current_count: int) -> MarkerArray:
+        """Delete markers that were published previously but are not needed now."""
+        delete_array = MarkerArray()
+
+        for marker_id in range(current_count, self._last_count):
+            marker = Marker()
+            marker.header.frame_id = frame_id
+            marker.header.stamp = self.node.get_clock().now().to_msg()
+            marker.ns = 'frontier_centroids'
+            marker.id = marker_id
+            marker.action = Marker.DELETE
+            delete_array.markers.append(marker)
+
+        return delete_array
 
     def publish(
         self,
@@ -116,17 +123,6 @@ class CentroidPublisher:
             TF frame ID.
         """
 
-        # Delete previous markers
-        del_marker_array = MarkerArray()
-        del_marker = Marker()
-        del_marker.header.frame_id = frame_id
-        del_marker.header.stamp = self.node.get_clock().now().to_msg()
-        del_marker.ns = 'frontier_centroids'
-        del_marker.id = 0
-        del_marker.action = Marker.DELETEALL
-        del_marker_array.markers.append(del_marker)
-
-
         color_map = {
             'red': (1.0, 0.0, 0.0),
             'green': (0.0, 1.0, 0.0),
@@ -134,7 +130,6 @@ class CentroidPublisher:
         }
         r, g, b = color_map.get(color, (1.0, 0.0, 0.0))
 
-        # Create new markers for centroids
         marker_array = MarkerArray()
         for i, (x, y) in enumerate(centroids):
             marker = Marker()
@@ -161,8 +156,11 @@ class CentroidPublisher:
             marker.lifetime.sec = 0
             marker_array.markers.append(marker)
 
-        self.publisher.publish(del_marker_array)
+        delete_array = self._delete_stale_markers(frame_id, len(centroids))
+        if delete_array.markers:
+            self.publisher.publish(delete_array)
         self.publisher.publish(marker_array)
+        self._last_count = len(centroids)
 
 
 class GoalPublisher:
@@ -181,6 +179,22 @@ class GoalPublisher:
         """
         self.node = node
         self.publisher = node.create_publisher(MarkerArray, topic, 10)
+        self._last_count = 0
+
+    def _delete_stale_markers(self, frame_id: str, current_count: int) -> MarkerArray:
+        """Delete markers that were published previously but are not needed now."""
+        delete_array = MarkerArray()
+
+        for marker_id in range(current_count, self._last_count):
+            marker = Marker()
+            marker.header.frame_id = frame_id
+            marker.header.stamp = self.node.get_clock().now().to_msg()
+            marker.ns = 'frontier_goals'
+            marker.id = marker_id
+            marker.action = Marker.DELETE
+            delete_array.markers.append(marker)
+
+        return delete_array
 
     def publish(
         self,
@@ -198,17 +212,6 @@ class GoalPublisher:
             TF frame ID.
         """
 
-        # Delete previous markers
-        del_marker_array = MarkerArray()
-        del_marker = Marker()
-        del_marker.header.frame_id = frame_id
-        del_marker.header.stamp = self.node.get_clock().now().to_msg()
-        del_marker.ns = 'frontier_goals'
-        del_marker.id = 0
-        del_marker.action = Marker.DELETEALL
-        del_marker_array.markers.append(del_marker)
-
-        # Create new markers for navigation goals
         marker_array = MarkerArray()
         for i, (x, y) in enumerate(goal_positions):
             marker = Marker()
@@ -235,8 +238,11 @@ class GoalPublisher:
             marker.lifetime.sec = 0
             marker_array.markers.append(marker)
 
-        self.publisher.publish(del_marker_array)
+        delete_array = self._delete_stale_markers(frame_id, len(goal_positions))
+        if delete_array.markers:
+            self.publisher.publish(delete_array)
         self.publisher.publish(marker_array)
+        self._last_count = len(goal_positions)
 
 
 class GoalPosePublisher:

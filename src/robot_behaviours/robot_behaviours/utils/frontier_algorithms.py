@@ -2,10 +2,13 @@ from typing import List, Tuple, Set
 from collections import deque
 import numpy as np
 from scipy.spatial import cKDTree
+from scipy.ndimage import binary_dilation
 
 
 class FrontierDetectionAlgorithm:
     """Detects frontier cells in an occupancy grid."""
+
+    _STRUCT = np.ones((3, 3), dtype=bool)
 
     def detect(self, grid: np.ndarray) -> List[Tuple[int, int]]:
         """
@@ -26,29 +29,17 @@ class FrontierDetectionAlgorithm:
         List[Tuple[int, int]]
             List of (x, y) grid coordinates of frontier cells.
         """
-        height, width = grid.shape
-        frontier_cells = []
+        free_mask = grid == 0
+        unknown_mask = grid == -1
 
-        for y in range(height):
-            for x in range(width):
+        # Expand the unknown region by 1 cell in all 8 directions
+        unknown_dilated = binary_dilation(unknown_mask, structure=self._STRUCT)
 
-                # Frontier must be a free cell
-                if grid[y, x] != 0:
-                    continue
+        # Frontier = free cells that fall inside the dilated unknown region
+        frontier_mask = free_mask & unknown_dilated
 
-                for nx, ny in self._get_neighbors(x, y):
-
-                    if nx < 0 or nx >= width:
-                        continue
-                    if ny < 0 or ny >= height:
-                        continue
-
-                    # Unknown neighbor is a frontier cell
-                    if grid[ny, nx] == -1:
-                        frontier_cells.append((x, y))
-                        break
-
-        return frontier_cells
+        ys, xs = np.nonzero(frontier_mask)
+        return list(zip(xs.tolist(), ys.tolist()))
 
     @staticmethod
     def _get_neighbors(x: int, y: int) -> List[Tuple[int, int]]:
@@ -150,13 +141,23 @@ class FrontierClusterer:
             if pi != pj:
                 parent[pi] = pj
 
-        # Build KD-trees per cluster and check nearest cross-cluster distance
-        trees = [cKDTree(np.array(c)) for c in clusters]
-        for i in range(len(clusters)):
-            for j in range(i + 1, len(clusters)):
-                dist, _ = trees[i].query(clusters[j], k=1)
-                if dist.min() <= self.merge_distance:
-                    union(i, j)
+        # Flatten all points into one array, remembering which cluster each came from
+        all_points = np.concatenate([np.array(c) for c in clusters], axis=0)
+        cluster_id = np.concatenate([
+            np.full(len(c), i, dtype=np.int32) for i, c in enumerate(clusters)
+        ])
+
+        # One tree, one query — finds every close pair in ~O(N log N)
+        tree = cKDTree(all_points)
+        pairs = tree.query_pairs(r=self.merge_distance, output_type='ndarray')
+
+        if len(pairs) > 0:
+            ci = cluster_id[pairs[:, 0]]
+            cj = cluster_id[pairs[:, 1]]
+            # only need to union pairs that cross clusters
+            cross = ci != cj
+            for i, j in zip(ci[cross], cj[cross]):
+                union(int(i), int(j))
 
         merged = {}
         for i, cluster in enumerate(clusters):
