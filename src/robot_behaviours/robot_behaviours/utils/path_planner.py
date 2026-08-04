@@ -2,10 +2,20 @@ import heapq
 import math
 from collections import deque
 import numpy as np
+from scipy.ndimage import binary_dilation, distance_transform_cdt
 
 
 class AStarPlanner:
     """Plans paths on occupancy grids using A*."""
+
+    _NEIGHBORS_8 = [(-1, 0), (1, 0), (0, -1), (0, 1),
+                (-1, -1), (-1, 1), (1, -1), (1, 1)]
+
+    _NEIGHBORS_8_COST = [
+        (-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
+        (-1, -1, math.sqrt(2)), (-1, 1, math.sqrt(2)),
+        (1, -1, math.sqrt(2)), (1, 1, math.sqrt(2)),
+    ]
 
     def __init__(
         self,
@@ -65,19 +75,14 @@ class AStarPlanner:
     @staticmethod
     def _build_inflation_offsets(radius: int):
         """Return circular neighbor offsets used for obstacle inflation."""
-        offsets = []
-
-        for dy in range(-radius, radius + 1):
-            for dx in range(-radius, radius + 1):
-                if dx * dx + dy * dy <= radius * radius:
-                    offsets.append((dx, dy))
-
-        return offsets
+        if radius <= 0:
+            return None
+        y, x = np.ogrid[-radius:radius + 1, -radius:radius + 1]
+        return (x * x + y * y) <= radius * radius
 
     def inflate_obstacles(self, grid):
         """Inflate occupied and unknown cells by obstacle_inflation_radius."""
         radius = self.obstacle_inflation_radius
-
         if radius <= 0:
             return grid
 
@@ -85,23 +90,7 @@ class AStarPlanner:
         if not blocked.any():
             return grid
 
-        height, width = grid.shape
-        inflated = blocked.copy()
-
-        blocked_y, blocked_x = np.nonzero(blocked)
-
-        for y, x in zip(blocked_y, blocked_x):
-            for dx, dy in self._inflation_offsets:
-                nx = x + dx
-                ny = y + dy
-
-                if nx < 0 or nx >= width:
-                    continue
-
-                if ny < 0 or ny >= height:
-                    continue
-
-                inflated[ny, nx] = True
+        inflated = binary_dilation(blocked, structure=self._inflation_offsets)
 
         inflated_grid = grid.copy()
         inflated_grid[inflated] = self.obstacle_threshold
@@ -111,44 +100,10 @@ class AStarPlanner:
         """
         Compute, for every cell, the grid distance (in cells) to the
         nearest blocked cell, via multi-source BFS over 8-connectivity.
-
-        Blocked cells themselves get distance 0. Distance grows by 1 per
-        BFS hop (diagonal or orthogonal), which approximates Euclidean
-        distance well enough for a soft cost penalty while staying cheap
-        and dependency-free.
         """
         blocked = (grid < 0) | (grid >= self.obstacle_threshold)
-        height, width = grid.shape
-
-        distance = np.full((height, width), np.inf)
-        queue = deque()
-
-        blocked_y, blocked_x = np.nonzero(blocked)
-        for y, x in zip(blocked_y, blocked_x):
-            distance[y, x] = 0.0
-            queue.append((x, y))
-
-        neighbor_offsets = [
-            (-1, 0), (1, 0), (0, -1), (0, 1),
-            (-1, -1), (-1, 1), (1, -1), (1, 1),
-        ]
-
-        while queue:
-            x, y = queue.popleft()
-            d = distance[y, x]
-
-            for dx, dy in neighbor_offsets:
-                nx = x + dx
-                ny = y + dy
-
-                if nx < 0 or nx >= width or ny < 0 or ny >= height:
-                    continue
-
-                if distance[ny, nx] > d + 1:
-                    distance[ny, nx] = d + 1
-                    queue.append((nx, ny))
-
-        return distance
+        free = ~blocked
+        return distance_transform_cdt(free, metric='chessboard').astype(float)
 
     def proximity_cost(self, cell, distance_field):
         """Soft cost for being within obstacle_proximity_radius of an obstacle."""
@@ -203,11 +158,6 @@ class AStarPlanner:
         queue = deque([start])
         came_from = {}
 
-        neighbor_offsets = [
-            (-1, 0), (1, 0), (0, -1), (0, 1),
-            (-1, -1), (-1, 1), (1, -1), (1, 1),
-        ]
-
         best_valid_node = None
         best_valid_distance = -1.0
 
@@ -225,7 +175,7 @@ class AStarPlanner:
                     return self.reconstruct_path(came_from, current)
 
             x, y = current
-            for dx, dy in neighbor_offsets:
+            for dx, dy in self._NEIGHBORS_8:
                 neighbor = (x + dx, y + dy)
                 nx, ny = neighbor
 
@@ -328,38 +278,14 @@ class AStarPlanner:
     def get_neighbors(self, cell, grid):
         """Return valid 8-connected neighbors for a grid cell."""
         x, y = cell
-        height, width = grid.shape
-
-        neighbor_offsets = [
-            (-1, 0, 1.0),
-            (1, 0, 1.0),
-            (0, -1, 1.0),
-            (0, 1, 1.0),
-            (-1, -1, math.sqrt(2)),
-            (-1, 1, math.sqrt(2)),
-            (1, -1, math.sqrt(2)),
-            (1, 1, math.sqrt(2)),
-        ]
-
         neighbors = []
-
-        for dx, dy, cost in neighbor_offsets:
-            nx = x + dx
-            ny = y + dy
-
-            if nx < 0 or nx >= width:
+        for dx, dy, cost in self._NEIGHBORS_8_COST:
+            nx, ny = x + dx, y + dy
+            if not self.is_valid_cell((nx, ny), grid):  # bounds + value in one check
                 continue
-
-            if ny < 0 or ny >= height:
-                continue
-
-            if not self.is_valid_cell((nx, ny), grid):
-                continue
-
             neighbors.append(((nx, ny), cost))
-
         return neighbors
-
+    
     def is_valid_cell(self, cell, grid):
         """Check whether a cell is inside the map and traversable."""
         x, y = cell
