@@ -85,7 +85,10 @@ class PathGeneratorNode(Node):
             10,
         )
 
-        self.timer = self.create_timer(1.0 / self.planning_frequency, self.planning_loop)
+        self.timer = self.create_timer(
+            1.0 / self.planning_frequency,
+            self.planning_loop
+        )
         self.get_logger().info('Path generator started.')
 
     def centroid_callback(self, msg: PoseArray) -> None:

@@ -120,6 +120,55 @@ class AStarPlanner:
         deficit = self.obstacle_proximity_radius - d
         return self.obstacle_proximity_weight * (deficit ** 2)
 
+    def find_nearest_valid_cell(self, grid, planning_grid, target):
+        """
+        BFS outward from `target` over raw-grid-traversable cells to find the
+        nearest cell that is valid in `planning_grid` (i.e. outside the
+        obstacle inflation buffer). Used to substitute a nearby reachable
+        goal when the actual goal falls inside the inflation buffer (e.g. a
+        frontier centroid hugging a wall).
+
+        Expansion only steps through cells that are traversable in the raw
+        (uninflated) grid, so the search respects real walls instead of
+        jumping to a valid cell on the far side of an obstacle.
+
+        Returns
+        -------
+        tuple or None
+            Nearest valid (x, y) cell, or None if `target` itself isn't
+            raw-grid traversable, or no valid cell is reachable from it.
+        """
+        height, width = grid.shape
+
+        if not self.is_valid_cell(target, grid):
+            return None
+
+        visited = {target}
+        queue = deque([target])
+
+        while queue:
+            current = queue.popleft()
+
+            if self.is_valid_cell(current, planning_grid):
+                return current
+
+            x, y = current
+            for dx, dy in self._NEIGHBORS_8:
+                neighbor = (x + dx, y + dy)
+                nx, ny = neighbor
+
+                if nx < 0 or nx >= width or ny < 0 or ny >= height:
+                    continue
+                if neighbor in visited:
+                    continue
+                if not self.is_valid_cell(neighbor, grid):
+                    continue
+
+                visited.add(neighbor)
+                queue.append(neighbor)
+
+        return None
+
     def find_escape_path(self, grid, planning_grid, start, min_escape_distance=None):
         """
         Find a "back away from the obstacle" path for a start cell that
@@ -223,6 +272,16 @@ class AStarPlanner:
             If no path (full or partial) exists and allow_partial_path is False.
         """
         planning_grid = self.inflate_obstacles(grid)
+
+        if not self.is_valid_cell(goal, planning_grid):
+            substitute_goal = self.find_nearest_valid_cell(grid, planning_grid, goal)
+            if substitute_goal is not None:
+                goal = substitute_goal
+            elif not self.allow_partial_path:
+                raise ValueError(
+                    f'Goal {goal} is inside the obstacle buffer and no nearby '
+                    f'valid cell could be found.'
+                )
 
         if not self.is_valid_cell(start, planning_grid) and self.is_valid_cell(
             start, grid
