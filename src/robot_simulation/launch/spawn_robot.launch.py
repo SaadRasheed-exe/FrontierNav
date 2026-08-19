@@ -61,6 +61,7 @@ def generate_launch_description():
         arguments=[
             "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
             "/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
+            "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
         ],
         output="screen"
     )
@@ -99,15 +100,8 @@ def generate_launch_description():
         )
     )
 
-    # scan_fixer = Node(
-    #     package="robot_simulation",
-    #     executable="scan_fix.py",
-    #     output="screen"
-    # )
-
     return LaunchDescription([
         bridge,
-        # scan_fixer,
         robot_state_publisher,
         spawn_robot,
         image_bridge,
