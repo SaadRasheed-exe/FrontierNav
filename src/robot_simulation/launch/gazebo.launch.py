@@ -21,7 +21,7 @@ def generate_launch_description():
             )
         ),
         launch_arguments={
-            "gz_args": "-r " + os.path.join(
+            "gz_args": "-r --render-engine ogre " + os.path.join(
                 pkg_world,
                 "worlds",
                 "maze_world.sdf"
